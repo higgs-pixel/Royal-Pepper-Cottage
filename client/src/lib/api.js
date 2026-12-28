@@ -1,6 +1,7 @@
 import { HOTEL, DEFAULT_PASSWORD, quote, fullNights, addDays } from '../../../shared/hotel.js';
 import { check } from '../../../shared/content.js';
 export const PREVIEW_FILE = import.meta.env.MODE === 'single'; // the one-file preview has no server, so it keeps changes in this browser
+export const LOCAL_ONLY = PREVIEW_FILE || (typeof __VERCEL__ !== 'undefined' && __VERCEL__);
 export const OWNER_LINK = PREVIEW_FILE ? '#owner' : '/owner';
 const fail = (m, extra) => { throw Object.assign(new Error(m), extra); };
 async function call(url, { method = 'GET', body, token } = {}) {
@@ -32,7 +33,7 @@ const local = {
   save: async (t, c) => { signedIn(t); const { value, errors } = check(c, { data: true }); if (Object.keys(errors).length) fail('Some boxes need fixing before this can be saved.', { errors }); put('content', value); return value; },
   password: async (t, cur, next) => { signedIn(t); if (cur !== get('password', DEFAULT_PASSWORD)) fail('The current password is not right.'); if (next.length < 8) fail('Use at least 8 characters.'); put('password', next); },
 };
-export const api = PREVIEW_FILE ? local : server;
+export const api = LOCAL_ONLY ? local : server;
 export const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
 export const showDate = (iso, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(iso + 'T12:00').toLocaleDateString('en-IN', o);
 export const message = (b, q, ref) => { const s = HOTEL.stays.find((x) => x.id === b.stay); return `Hello ${HOTEL.name},\nI would like to book a stay.\n\nReference: ${ref}\nStay: ${s.name}\nArrive: ${showDate(b.arrive)}\nLeave: ${showDate(b.leave)} (${q.nights} night${q.nights > 1 ? 's' : ''})\nGuests: ${b.adults} adult${b.adults > 1 ? 's' : ''}${b.children ? `, ${b.children} child${b.children > 1 ? 'ren' : ''}` : ''}${b.extraBeds ? ' with extra bed' : ''}\nEstimate shown: ${inr(q.total)}${b.note ? `\nNote: ${b.note}` : ''}\n\nName: ${b.name}\nPhone: ${b.phone}`; };
